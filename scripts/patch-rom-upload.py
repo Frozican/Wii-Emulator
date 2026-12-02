@@ -134,8 +134,26 @@ marker = "            inputRom.addEventListener('change', async (e) => {"
 replace_once(web_html, marker, READ_INTO_ROM + marker)
 
 replace_once(web_html, "let selectedFile = null;", "let selectedFile = null;\n            let romUpload = null;")
-replace_once(web_html, "romData = await readFile(file, (loaded, total) => {",
-             "romUpload = await readFileIntoRom(file, (loaded, total) => {")
+replace_once(
+    web_html,
+    "romData = await readFile(file, (loaded, total) => {",
+    """// Reject NKit before reserving WASM memory or reading gigabytes of data.
+             // The NKit marker is stored at offset 0x200.
+             romUpload?.free();
+             romUpload = null;
+             romData = null;
+             const signature = new Uint8Array(await file.slice(0x200, 0x204).arrayBuffer());
+             if (signature[0] === 0x4e && signature[1] === 0x4b &&
+                 signature[2] === 0x49 && signature[3] === 0x54) {
+                 selectedFile = null;
+                 romNameEl.textContent =
+                     'Unsupported format: NKit ISO detected. Restore/convert this disc to a standard Wii ISO or RVZ first. No game data was loaded.';
+                 startBtn.disabled = true;
+                 return;
+             }
+             romUpload = await readFileIntoRom(file, (loaded, total) => {"""
+);
+
 # One copy of the image now lives in memory, not two.
 replace_once(web_html, "const estimatedPeakGb = (file.size * 2) / (1024 * 1024 * 1024);",
              "const estimatedPeakGb = file.size / (1024 * 1024 * 1024);")
@@ -149,7 +167,7 @@ patched_html = web_html.read_text()
 for needle in ("pub struct RomUpload", "rom_upload.into_vec()", "try_reserve_exact"):
     if needle not in patched_rs:
         raise SystemExit(f"ROM upload patch validation failed (Rust): {needle}")
-for needle in ("readFileIntoRom", "RomUpload }", "const selectedRom = romUpload;"):
+for needle in ("readFileIntoRom", "RomUpload }", "const selectedRom = romUpload;", "Unsupported format: NKit ISO detected", "file.slice(0x200, 0x204)"):
     if needle not in patched_html:
         raise SystemExit(f"ROM upload patch validation failed (HTML): {needle}")
 
