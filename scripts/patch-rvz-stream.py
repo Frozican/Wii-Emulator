@@ -572,8 +572,10 @@ impl SparseDisc {
     }
 }
 
-/// Dvd implementation backed by SparseDisc. Used only for the synchronous boot
-/// reads; runtime reads go through the asynchronous DI path.
+/// Dvd implementation backed by SparseDisc. Used only for synchronous boot
+/// reads; runtime reads go through the asynchronous DI path. Missing ranges
+/// must fail loudly: returning zero-filled data can make the PPC apploader trap
+/// later with only an unhelpful `unreachable` error.
 pub struct StreamDvd {
     header: Header,
     apploader: Apploader,
@@ -605,9 +607,10 @@ impl crate::Dvd for StreamDvd {
         let mut sparse = self.sparse.lock().unwrap();
         let ok = SparseDisc::fill(&sparse.decoded, offset as u64, buf);
         if !ok {
-            sparse
-                .missing
-                .push(format!("disc read {offset:#x}+{:#x} was not prefetched", buf.len()));
+            panic!(
+                "RVZ_BOOT_MISSING_DISC_READ: offset={offset:#x}, length={:#x}; synchronous apploader read was not prefetched",
+                buf.len()
+            );
         }
     }
 
@@ -619,9 +622,10 @@ impl crate::Dvd for StreamDvd {
         let mut sparse = self.sparse.lock().unwrap();
         let ok = SparseDisc::fill(&sparse.raw, offset as u64, buf);
         if !ok {
-            sparse
-                .missing
-                .push(format!("raw read {offset:#x}+{:#x} was not prefetched", buf.len()));
+            panic!(
+                "RVZ_BOOT_MISSING_RAW_READ: offset={offset:#x}, length={:#x}; synchronous boot metadata read was not prefetched",
+                buf.len()
+            );
         }
     }
 }
