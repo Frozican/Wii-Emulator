@@ -609,7 +609,7 @@ required_rust = [
     "Wii::apploader_hle(dvd).build()",
     "wii.enable_async_dvd_reads(true)",
     "self.emulator.pending_async_dvd_read()",
-    "pub fn start_emulator(rom_data: Vec<u8>, filename: String, dsp_irom: Option<Vec<u8>>, disc_file: Option<web_sys::File>)",
+    "pub async fn start_emulator(rom_data: Vec<u8>, filename: String, dsp_irom: Option<Vec<u8>>, disc_file: Option<web_sys::File>)",
 ]
 required_html = [
     "Wii boot path started",
