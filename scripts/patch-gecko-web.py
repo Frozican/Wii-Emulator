@@ -201,6 +201,11 @@ replace_once(
 )
 replace_once(
     web_html,
+    'id="input-rom" accept=".dol,.bin,.ipl,.iso,.rvz"',
+    'id="input-rom" accept=".dol,.bin,.ipl,.iso,.rvz" onchange="document.getElementById(\'rom-name\').textContent = this.files?.[0]?.name || \'none\'"',
+)
+replace_once(
+    web_html,
     '            await init();\n\n            let romData = null;',
     '            let wasmReady = null;\n\n            let romData = null;'
 )
