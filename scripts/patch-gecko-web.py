@@ -202,7 +202,7 @@ replace_once(
 replace_once(
     web_html,
     '            await init();\n\n            let romData = null;',
-    '            const wasmReady = init();\n\n            let romData = null;'
+    '            let wasmReady = null;\n\n            let romData = null;'
 )
 replace_once(
     web_html,
@@ -354,6 +354,7 @@ replace_once(
                 }
 
                 try {
+                    wasmReady ??= init();
                     await wasmReady;
                     setBootStatus('Starting Wii boot path…');
                     document.getElementById('setup').style.display = 'none';
