@@ -89,8 +89,8 @@ replace_once(web_rs, "use disc_stream::FileRangeReader;\n", "use disc_stream::Fi
 
 replace_once(
     web_rs,
-    "pub fn start_emulator(rom_data: Vec<u8>, filename: String, dsp_irom: Option<Vec<u8>>, disc_file: Option<web_sys::File>) {",
-    "pub fn start_emulator(rom_upload: RomUpload, filename: String, dsp_irom: Option<Vec<u8>>, disc_file: Option<web_sys::File>) {\n"
+    "pub async fn start_emulator(rom_data: Vec<u8>, filename: String, dsp_irom: Option<Vec<u8>>, disc_file: Option<web_sys::File>) {",
+    "pub async fn start_emulator(rom_upload: RomUpload, filename: String, dsp_irom: Option<Vec<u8>>, disc_file: Option<web_sys::File>) {\n"
     "    let rom_data = rom_upload.into_vec();",
 )
 
