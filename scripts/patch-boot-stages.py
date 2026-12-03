@@ -38,10 +38,14 @@ replace_once(
     '''        if !dvd.header().is_wii() {'''
 )
 replace_once(
-    '        let mut wii = Wii::apploader_hle(dvd).build();',
-    '''        set_boot_stage("BOOT-STAGE-4: Starting Wii apploader…");
-        let mut wii = Wii::apploader_hle(dvd).build();
-        set_boot_stage("BOOT-STAGE-5: Wii apploader returned; configuring runtime…");'''
+    '        let mut wii = if rvz_streaming {',
+    '''        set_boot_stage("BOOT-STAGE-4: Starting resumable Wii apploader…");
+        let mut wii = if rvz_streaming {'''
+)
+replace_once(
+    '        Emulator::Wii(wii)',
+    '''        set_boot_stage("BOOT-STAGE-5: Wii apploader returned; configuring runtime…");
+        Emulator::Wii(wii)'''
 )
 replace_once(
     '    if let Some(irom) = dsp_irom {',
