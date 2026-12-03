@@ -821,7 +821,7 @@ replace_once(
 # Runtime: async DI reads for streamed RVZ as well as for plain ISO.
 replace_once(
     web_rs,
-    '        if name.ends_with(".iso") {\n            wii.enable_async_dvd_reads(true);',
+    '        if name.ends_with(".iso") || rvz_streaming {\n            wii.enable_async_dvd_reads(true);',
     '        if name.ends_with(".iso") || rvz_streaming {\n            wii.enable_async_dvd_reads(true);',
 )
 replace_once(
