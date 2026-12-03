@@ -423,16 +423,30 @@ replace_once(
 replace_once(
     web_rs,
     'pub fn start_emulator(rom_data: Vec<u8>, filename: String, dsp_irom: Option<Vec<u8>>) {',
-    'pub fn start_emulator(rom_data: Vec<u8>, filename: String, dsp_irom: Option<Vec<u8>>, disc_file: Option<web_sys::File>) {'
+    'pub async fn start_emulator(rom_data: Vec<u8>, filename: String, dsp_irom: Option<Vec<u8>>, disc_file: Option<web_sys::File>) {'
 )
 
 replace_once(
     web_rs,
     '        Emulator::Wii(Wii::apploader_hle(dvd).build())',
-    '''        let mut wii = Wii::apploader_hle(dvd).build();
-        // File-range reads are valid for standard, uncompressed ISO files only.
-        // RVZ requires its block decoder, which is not part of FileRangeReader.
-        if name.ends_with(".iso") {
+    '''        let mut wii = if rvz_streaming {
+            let reader = disc_file.clone()
+                .map(|file| Rc::new(FileRangeReader::new(file)))
+                .expect("RVZ boot requires the selected browser File");
+            Wii::apploader_hle(dvd)
+                .build_async(move |offset, length| {
+                    let reader = reader.clone();
+                    async move {
+                        read_disc_for_dvd(&reader, offset as u64, length)
+                            .await
+                            .unwrap_or_else(|error| panic!("RVZ apploader read failed: {error:?}"))
+                    }
+                })
+                .await
+        } else {
+            Wii::apploader_hle(dvd).build()
+        };
+        if name.ends_with(".iso") || rvz_streaming {
             wii.enable_async_dvd_reads(true);
         }
         Emulator::Wii(wii)'''
@@ -509,7 +523,7 @@ replace_once(
 replace_once(
     web_html,
     '                    start_emulator(selectedRom, romName, dspData ?? undefined);',
-    '                    setBootStatus(\'BOOT-STAGE-JS-1: Calling WebAssembly with \' + selectedRom.byteLength + \' ROM bytes; file=\' + (selectedFile?.size ?? \'in-memory\') + \'.\');\n                    start_emulator(selectedRom, romName, dspData ?? undefined, selectedFile ?? undefined);\n                    setBootStatus(\'BOOT-STAGE-JS-2: WebAssembly call returned; ROM bytes=\' + selectedRom.byteLength + \'.\');'
+    '                    setBootStatus(\'BOOT-STAGE-JS-1: Calling WebAssembly with \' + selectedRom.byteLength + \' ROM bytes; file=\' + (selectedFile?.size ?? \'in-memory\') + \'.\');\n                    await start_emulator(selectedRom, romName, dspData ?? undefined, selectedFile ?? undefined);\n                    setBootStatus(\'BOOT-STAGE-JS-2: WebAssembly call returned; ROM bytes=\' + selectedRom.byteLength + \'.\');'
 )
 
 # Add an actual percentage bar for file loading and structured error IDs.
