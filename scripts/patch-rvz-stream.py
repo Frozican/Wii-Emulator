@@ -879,12 +879,13 @@ replace_once(
 )
 replace_once(
     web_html,
-    "start_emulator(selectedRom, romName, dspData ?? undefined, selectedFile ?? undefined);",
+    "await start_emulator(selectedRom, romName, dspData ?? undefined, selectedFile ?? undefined);",
     """if (selectedFile && selectedFile.name.toLowerCase().endsWith('.rvz')) {
-                        setBootStatus('BOOT-STAGE-JS-1b: Opening RVZ and prefetching boot data…');
-                        setBootStatus(await prepare_rvz_stream(selectedFile));
+                        setBootStatus('BOOT-STAGE-JS-1b: Opening RVZ and preparing the streaming disc reader…');
+                        const rvzStatus = await prepare_rvz_stream(selectedFile);
+                        setBootStatus(rvzStatus);
                     }
-                    start_emulator(selectedRom, romName, dspData ?? undefined, selectedFile ?? undefined);""",
+                    await start_emulator(selectedRom, romName, dspData ?? undefined, selectedFile ?? undefined);""",
 )
 
 # ======================================================================
@@ -896,9 +897,11 @@ img = rvz_rs.read_text()
 for needle in ("take_prepared_dvd()", "rvz_streaming", "read_disc_for_dvd(&reader", "prepare_rvz_stream"):
     if needle not in rs:
         raise SystemExit(f"RVZ stream patch validation failed (web lib.rs): {needle}")
-for needle in ("prepare_rvz_stream(selectedFile)", "isRvzStream"):
+for needle in ("prepare_rvz_stream(selectedFile)", "await start_emulator(selectedRom", "isRvzStream"):
     if needle not in html:
         raise SystemExit(f"RVZ stream patch validation failed (index.html): {needle}")
+if "await prepare_rvz_stream(selectedFile)" not in html:
+    raise SystemExit("RVZ stream patch validation failed: RVZ preparation is not awaited before emulator startup")
 for needle in ("pub struct RvzStream", "pub struct StreamDvd", "pub async fn prefetch_boot_data"):
     if needle not in img:
         raise SystemExit(f"RVZ stream patch validation failed (rvz.rs): {needle}")
